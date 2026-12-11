@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG Assistant — ассистент по базе знаний</title>
+  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" id="menuBtn" title="Меню">☰</button>
+  <div class="logo">📚 <span>RAG Assistant</span></div>
+  <div class="status-pills">
+    <span class="pill" id="pillModel" title="Текущая модель">⚙️ …</span>
+    <span class="pill" id="pillChunks" title="Проиндексировано чанков">🗂 …</span>
+    <span class="pill" id="pillConn" title="Соединение с LLM"><span class="dot"></span> …</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ======== Сайдбар: документы и настройки ======== -->
+  <aside class="sidebar" id="sidebar">
+    <section class="panel">
+      <h2>📄 Документы</h2>
+      <div class="dropzone" id="dropzone">
+        <p>Перетащи файлы сюда<br>или <label for="fileInput" class="link">выбери на диске</label></p>
+        <small>PDF, DOCX, TXT, MD — до 50 МБ каждый</small>
+        <input type="file" id="fileInput" multiple accept=".txt,.md,.pdf,.docx" hidden>
+      </div>
+      <ul class="doc-list" id="docList"></ul>
+    </section>
+
+    <section class="panel">
+      <h2>🔌 Подключение</h2>
+      <p class="hint">Работает с любым OpenAI-совместимым API:<br>
+      Ollama · GigaChat · YandexGPT · OpenAI · LM Studio</p>
+      <p class="hint" id="connLine">Сейчас: …</p>
+      <button class="btn ghost wide" id="openSettings">⚙️ Настроить подключение</button>
+    </section>
+
+    <footer class="sidebar-footer">
+      <a href="/docs" target="_blank" rel="noopener">API-документация (Swagger)</a>
+    </footer>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <!-- ======== Чат ======== -->
+  <main class="chat">
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <h1>Привет! Я — твой ассистент по документам 📚</h1>
+        <ol>
+          <li><b>Загрузи документы</b> в панели слева (подойдут конспекты, инструкции, статьи).</li>
+          <li><b>Подключи модель</b>: кнопка «Настроить подключение» (по умолчанию — локальный Ollama).</li>
+          <li><b>Задай вопрос</b> — я найду нужные фрагменты и отвечу со ссылками на источники.</li>
+        </ol>
+        <div class="welcome-status" id="welcomeStatus">Загружаю статус…</div>
+        <p class="muted">Все данные и ключи остаются на твоей машине.</p>
+      </div>
+    </div>
+
+    <form class="composer" id="composer">
+      <textarea id="input" rows="1" placeholder="Спроси что-нибудь о своих документах…  (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+      <button type="submit" class="send-btn" id="sendBtn" title="Отправить">➤</button>
+    </form>
+  </main>
+</div>
+
+<!-- ======== Модалка настроек ======== -->
+<div class="modal-backdrop" id="settingsModal" hidden>
+  <div class="modal">
+    <h2>⚙️ Настройки подключения</h2>
+    <p class="hint">Ключ хранится только локально (storage/settings.json) и никуда не отправляется,
+       кроме выбранного тобой API.</p>
+
+    <div class="cur-conn" id="curConn">Текущее подключение: загружаю…</div>
+
+    <label>Провайдер
+      <select id="setProvider">
+        <option value="">— свой / не выбран —</option>
+        <option value="ollama">Ollama (локально, бесплатно)</option>
+        <option value="lmstudio">LM Studio (локально, бесплатно)</option>
+        <option value="gigachat">GigaChat (облако, бесплатный тариф)</option>
+        <option value="yandexgpt">YandexGPT (облако)</option>
+        <option value="openai">OpenAI (облако)</option>
+      </select>
+    </label>
+    <div class="provider-help" id="providerHelp"></div>
+
+    <label>Base URL API
+      <input type="text" id="setBaseUrl" placeholder="http://localhost:11434/v1">
+      <small class="field-hint" id="hintBase"></small>
+    </label>
+    <label>Модель
+      <input type="text" id="setModel" placeholder="llama3.1:8b">
+      <small class="field-hint" id="hintModel"></small>
+    </label>
+    <label>API-ключ
+      <input type="password" id="setApiKey" placeholder="оставь пустым, чтобы не менять">
+      <small class="field-hint" id="hintKey"></small>
+    </label>
+
+    <div class="row">
+      <label class="grow">Temperature
+        <input type="number" id="setTemp" min="0" max="2" step="0.1">
+        <small class="field-hint">насколько ответ строго следует документам (0.2 — строго по ним)</small>
+      </label>
+      <label class="grow">Top-K фрагментов
+        <input type="number" id="setTopK" min="1" max="20">
+        <small class="field-hint">сколько фрагментов давать модели на один вопрос</small>
+      </label>
+    </div>
+
+    <div class="modal-status" id="testStatus"></div>
+
+    <div class="row modal-actions">
+      <button class="btn ghost" id="testConn">🔍 Проверить соединение</button>
+      <span class="grow"></span>
+      <button class="btn ghost" id="cancelSettings">Отмена</button>
+      <button class="btn primary" id="saveSettings">💾 Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="app.js?v=5"></script>
+</body>
+</html>

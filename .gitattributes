@@ -1,0 +1,9 @@
+# Нормализация переносов строк (единый стиль в репозитории)
+* text=auto
+
+# Бинарные файлы
+*.png binary
+*.jpg binary
+*.gif binary
+*.pdf binary
+*.sqlite binary

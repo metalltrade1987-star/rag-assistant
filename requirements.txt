@@ -1,0 +1,26 @@
+# --- Ядро ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9          # загрузка файлов в FastAPI
+python-dotenv>=1.0
+
+# --- LLM (любой OpenAI-совместимый API: Ollama, GigaChat, YandexGPT, OpenAI, LM Studio) ---
+openai>=1.30
+
+# --- Векторная БД (выбор бэкенда через VECTOR_DB в .env) ---
+chromadb>=0.5                    # локальная, без сервера (по умолчанию)
+qdrant-client>=1.9               # серверный вариант (docker-compose профиль "qdrant")
+
+# --- Эмбеддинги (локально, бесплатно, хорошо для русского) ---
+sentence-transformers>=3.0
+
+# --- Загрузка документов ---
+pypdf>=4.2                       # PDF (запасной экстрактор)
+pymupdf>=1.24                    # PDF (основной экстрактор: чинит кастомные кодировки шрифтов)
+python-docx>=1.1                 # DOCX
+
+# --- Тесты ---
+pytest>=8.0
+httpx>=0.27
+rank-bm25>=0.2.2               # гибридный поиск (BM25-переранжирование)
+snowballstemmer>=2.2             # стемминг для BM25 (русская морфология)

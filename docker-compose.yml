@@ -1,0 +1,29 @@
+# Запуск всего стека одной командой:  docker compose up --build
+#
+#   - app      — FastAPI-сервис RAG (http://localhost:8000, Swagger /docs)
+#   - qdrant   — сервер векторной БД (профиль "qdrant", нужен если VECTOR_DB=qdrant)
+#
+# По умолчанию VECTOR_DB=chroma (файлы в томе), Qdrant не поднимается.
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./storage:/app/storage     # векторная БД (chroma) переживает пересборку
+      - ./data/docs:/app/data/docs # твои документы
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    profiles: ["qdrant"]   # поднимается только через: docker compose --profile qdrant up
+
+volumes:
+  qdrant_data:

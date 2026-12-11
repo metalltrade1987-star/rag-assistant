@@ -1,0 +1,21 @@
+# Секреты и локальные настройки
+.env
+
+# Артефакты Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Данные и хранилища (в git не коммитим)
+storage/
+data/docs/*
+!data/docs/.gitkeep
+data/examples/*
+!data/examples/*.txt
+*.sqlite
+
+#IDE
+.idea/
+.vscode/
